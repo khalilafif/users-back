@@ -1,0 +1,60 @@
+services:
+  api: # <-- Ce nom de service servira d'URL interne
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+
+    container_name: users-api # <-- Aussi Ce nom de service servira d'URL interne
+    image: users-backend
+    ports:
+      - "8080:8080"
+
+    volumes:
+      - ./api:/app
+      - /app/node_modules
+    networks:
+      - users-network-app
+
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_DATABASE: user_management
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17
+
+    container_name: postgres-db
+
+    restart: always
+
+    ports:
+      - "5432:5432"
+    networks:
+      - users-network-app
+
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: user_management
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d user_management"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+
+networks:
+  users-network-app:
+    external: true
